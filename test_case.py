@@ -47,6 +47,24 @@ class TestCase:
     def tear_down(self):
         pass
 
+    # --- Seção 8: Comandos Assert ---
+
+    def assert_equal(self, first, second):
+        if first != second:
+            raise AssertionError(f'{first} != {second}')
+
+    def assert_true(self, expr):
+        if not expr:
+            raise AssertionError(f'{expr} is not true')
+
+    def assert_false(self, expr):
+        if expr:
+            raise AssertionError(f'{expr} is not false')
+
+    def assert_in(self, member, container):
+        if member not in container:
+            raise AssertionError(f'{member} not found in {container}')
+
 
 class TestSuite:
 
@@ -61,8 +79,6 @@ class TestSuite:
             test.run(result)
 
 
-# --- Seção 6: TestLoader e TestRunner ---
-
 class TestLoader:
 
     TEST_METHOD_PREFIX = 'test'
@@ -76,8 +92,7 @@ class TestLoader:
     def make_suite(self, test_case_class):
         suite = TestSuite()
         for test_method_name in self.get_test_case_names(test_case_class):
-            test_method = test_case_class(test_method_name)
-            suite.add_test(test_method)
+            suite.add_test(test_case_class(test_method_name))
         return suite
 
 
@@ -128,7 +143,7 @@ class TestSpy(TestCase):
         self.log += "tear_down"
 
 
-# --- Testes de TestCase (seção 4) ---
+# --- Testes de TestCase (seções 4 e 8) ---
 
 class TestCaseTest(TestCase):
 
@@ -138,46 +153,65 @@ class TestCaseTest(TestCase):
     def test_result_success_run(self):
         stub = TestStub('test_success')
         stub.run(self.result)
-        assert self.result.summary() == '1 run, 0 failed, 0 error'
+        self.assert_equal(self.result.summary(), '1 run, 0 failed, 0 error')
 
     def test_result_failure_run(self):
         stub = TestStub('test_failure')
         stub.run(self.result)
-        assert self.result.summary() == '1 run, 1 failed, 0 error'
+        self.assert_equal(self.result.summary(), '1 run, 1 failed, 0 error')
 
     def test_result_error_run(self):
         stub = TestStub('test_error')
         stub.run(self.result)
-        assert self.result.summary() == '1 run, 0 failed, 1 error'
+        self.assert_equal(self.result.summary(), '1 run, 0 failed, 1 error')
 
     def test_result_multiple_run(self):
-        stub = TestStub('test_success')
-        stub.run(self.result)
-        stub = TestStub('test_failure')
-        stub.run(self.result)
-        stub = TestStub('test_error')
-        stub.run(self.result)
-        assert self.result.summary() == '3 run, 1 failed, 1 error'
+        for s in ['test_success', 'test_failure', 'test_error']:
+            TestStub(s).run(self.result)
+        self.assert_equal(self.result.summary(), '3 run, 1 failed, 1 error')
 
     def test_was_set_up(self):
         spy = TestSpy('test_method')
         spy.run(self.result)
-        assert spy.was_set_up
+        self.assert_true(spy.was_set_up)
 
     def test_was_run(self):
         spy = TestSpy('test_method')
         spy.run(self.result)
-        assert spy.was_run
+        self.assert_true(spy.was_run)
 
     def test_was_tear_down(self):
         spy = TestSpy('test_method')
         spy.run(self.result)
-        assert spy.was_tear_down
+        self.assert_true(spy.was_tear_down)
 
     def test_template_method(self):
         spy = TestSpy('test_method')
         spy.run(self.result)
-        assert spy.log == "set_up test_method tear_down"
+        self.assert_equal(spy.log, "set_up test_method tear_down")
+
+    def test_assert_true(self):
+        self.assert_true(True)
+
+    def test_assert_false(self):
+        self.assert_false(False)
+
+    def test_assert_equal(self):
+        self.assert_equal("", "")
+        self.assert_equal("foo", "foo")
+        self.assert_equal([], [])
+        self.assert_equal(['foo'], ['foo'])
+        self.assert_equal((), ())
+        self.assert_equal(('foo',), ('foo',))
+        self.assert_equal({}, {})
+        self.assert_equal({'foo'}, {'foo'})
+
+    def test_assert_in(self):
+        animals = {'monkey': 'banana', 'cow': 'grass', 'seal': 'fish'}
+        self.assert_in('a', 'abc')
+        self.assert_in('foo', ['foo'])
+        self.assert_in(1, [1, 2, 3])
+        self.assert_in('monkey', animals)
 
 
 # --- Testes de TestSuite (seção 5) ---
@@ -186,26 +220,24 @@ class TestSuiteTest(TestCase):
 
     def test_suite_size(self):
         suite = TestSuite()
-        suite.add_test(TestStub('test_success'))
-        suite.add_test(TestStub('test_failure'))
-        suite.add_test(TestStub('test_error'))
-        assert len(suite.tests) == 3
+        for s in ['test_success', 'test_failure', 'test_error']:
+            suite.add_test(TestStub(s))
+        self.assert_equal(len(suite.tests), 3)
 
     def test_suite_success_run(self):
         result = TestResult()
         suite = TestSuite()
         suite.add_test(TestStub('test_success'))
         suite.run(result)
-        assert result.summary() == '1 run, 0 failed, 0 error'
+        self.assert_equal(result.summary(), '1 run, 0 failed, 0 error')
 
     def test_suite_multiple_run(self):
         result = TestResult()
         suite = TestSuite()
-        suite.add_test(TestStub('test_success'))
-        suite.add_test(TestStub('test_failure'))
-        suite.add_test(TestStub('test_error'))
+        for s in ['test_success', 'test_failure', 'test_error']:
+            suite.add_test(TestStub(s))
         suite.run(result)
-        assert result.summary() == '3 run, 1 failed, 1 error'
+        self.assert_equal(result.summary(), '3 run, 1 failed, 1 error')
 
 
 # --- Testes de TestLoader (seção 6) ---
@@ -213,47 +245,35 @@ class TestSuiteTest(TestCase):
 class TestLoaderTest(TestCase):
 
     def test_create_suite(self):
-        loader = TestLoader()
-        suite = loader.make_suite(TestStub)
-        assert len(suite.tests) == 3
+        suite = TestLoader().make_suite(TestStub)
+        self.assert_equal(len(suite.tests), 3)
 
     def test_create_suite_of_suites(self):
         loader = TestLoader()
-        stub_suite = loader.make_suite(TestStub)
-        spy_suite = loader.make_suite(TestSpy)
-
         suite = TestSuite()
-        suite.add_test(stub_suite)
-        suite.add_test(spy_suite)
-
-        assert len(suite.tests) == 2
+        suite.add_test(loader.make_suite(TestStub))
+        suite.add_test(loader.make_suite(TestSpy))
+        self.assert_equal(len(suite.tests), 2)
 
     def test_get_multiple_test_case_names(self):
-        loader = TestLoader()
-        names = loader.get_test_case_names(TestStub)
-        assert names == ['test_error', 'test_failure', 'test_success']
+        names = TestLoader().get_test_case_names(TestStub)
+        self.assert_equal(names, ['test_error', 'test_failure', 'test_success'])
 
     def test_get_no_test_case_names(self):
-
         class Test(TestCase):
             def foobar(self):
                 pass
-
-        loader = TestLoader()
-        names = loader.get_test_case_names(Test)
-        assert names == []
+        names = TestLoader().get_test_case_names(Test)
+        self.assert_equal(names, [])
 
 
 if __name__ == '__main__':
     loader = TestLoader()
-    test_case_suite  = loader.make_suite(TestCaseTest)
-    test_suite_suite = loader.make_suite(TestSuiteTest)
-    test_load_suite  = loader.make_suite(TestLoaderTest)
 
     suite = TestSuite()
-    suite.add_test(test_case_suite)
-    suite.add_test(test_suite_suite)
-    suite.add_test(test_load_suite)
+    suite.add_test(loader.make_suite(TestCaseTest))
+    suite.add_test(loader.make_suite(TestSuiteTest))
+    suite.add_test(loader.make_suite(TestLoaderTest))
 
     runner = TestRunner()
     runner.run(suite)
