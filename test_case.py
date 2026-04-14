@@ -246,8 +246,14 @@ class TestLoaderTest(TestCase):
 
 if __name__ == '__main__':
     loader = TestLoader()
-    runner = TestRunner()
+    test_case_suite  = loader.make_suite(TestCaseTest)
+    test_suite_suite = loader.make_suite(TestSuiteTest)
+    test_load_suite  = loader.make_suite(TestLoaderTest)
 
-    runner.run(loader.make_suite(TestCaseTest))
-    runner.run(loader.make_suite(TestSuiteTest))
-    runner.run(loader.make_suite(TestLoaderTest))
+    suite = TestSuite()
+    suite.add_test(test_case_suite)
+    suite.add_test(test_suite_suite)
+    suite.add_test(test_load_suite)
+
+    runner = TestRunner()
+    runner.run(suite)
